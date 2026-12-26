@@ -21,7 +21,7 @@ jobs:
       - name: Build profiling core
         env:
           JOBS: 4
-        run: tools/build-rk3229-sh4-profile.sh
+        run: bash tools/build-rk3229-sh4-profile.sh
       - name: Verify target ABI
         run: |
           arm-linux-gnueabihf-readelf -h flycast_libretro.so | tee elf-header.txt
