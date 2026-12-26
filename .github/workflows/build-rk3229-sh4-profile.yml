@@ -1,3 +1,4 @@
+
 name: Build RK3229 SH4 profile core
 
 on:
@@ -10,25 +11,51 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Install ARM hard-float toolchain and dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
-            binutils-arm-linux-gnueabihf bc pkg-config libasound2-dev
+            build-essential \
+            gcc-arm-linux-gnueabihf \
+            g++-arm-linux-gnueabihf \
+            binutils-arm-linux-gnueabihf \
+            pkg-config \
+            libasound2-dev \
+            libgles2-mesa-dev \
+            libgles-dev
+
+      - name: Verify GLES2 headers
+        run: |
+          test -f /usr/include/GLES2/gl2.h
+          echo "GLES2 headers found."
+
+      - name: Verify ARM toolchain
+        run: |
+          arm-linux-gnueabihf-gcc --version
+          arm-linux-gnueabihf-g++ --version
+
       - name: Build profiling core
         env:
           JOBS: 4
-        run: bash tools/build-rk3229-sh4-profile.sh
+        run: |
+          bash tools/build-rk3229-sh4-profile.sh
+
       - name: Verify target ABI
         run: |
           arm-linux-gnueabihf-readelf -h flycast_libretro.so | tee elf-header.txt
           arm-linux-gnueabihf-readelf -A flycast_libretro.so | tee elf-attributes.txt
+
           grep -q 'ELF32' elf-header.txt
           grep -qi 'hard-float ABI' elf-header.txt
-      - uses: actions/upload-artifact@v4
+          grep -q 'Tag_ABI_VFP_args: VFP registers' elf-attributes.txt
+
+      - name: Upload profiling core and reports
+        uses: actions/upload-artifact@v4
         with:
           name: flycast-rk3229-sh4-profile
           path: |
