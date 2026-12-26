@@ -56,4 +56,4 @@ jobs:
             flycast_libretro.so
             elf-header.txt
             elf-attributes.txt
-```
+
