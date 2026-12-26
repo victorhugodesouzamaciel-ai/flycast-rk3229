@@ -329,7 +329,10 @@ private:
 		auto reg = reg_alloced.find(reg_num);
 		if (reg != reg_alloced.end())
 		{
-			LOWEND_DYNAREC_ADD(hard ? HardFlushRegs : SoftFlushRegs, 1);
+			if (hard)
+				LOWEND_DYNAREC_ADD(HardFlushRegs, 1);
+			else
+				LOWEND_DYNAREC_ADD(SoftFlushRegs, 1);
 			WriteBackReg(reg->first, reg->second);
 			if (hard)
 			{
@@ -345,7 +348,10 @@ private:
 
 	void FlushAllRegs(bool hard)
 	{
-		LOWEND_DYNAREC_ADD(hard ? HardFlushes : SoftFlushes, 1);
+		if (hard)
+			LOWEND_DYNAREC_ADD(HardFlushes, 1);
+		else
+			LOWEND_DYNAREC_ADD(SoftFlushes, 1);
 		if (hard)
 		{
 			while (!reg_alloced.empty())
@@ -471,7 +477,10 @@ private:
 
 	void SpillReg(bool freg, bool source)
 	{
-		LOWEND_DYNAREC_ADD(freg ? FprSpills : GprSpills, 1);
+		if (freg)
+			LOWEND_DYNAREC_ADD(FprSpills, 1);
+		else
+			LOWEND_DYNAREC_ADD(GprSpills, 1);
 		Sh4RegType spilled_reg = Sh4RegType::NoReg;
 		int latest_use = -1;
 
