@@ -9,6 +9,7 @@ enum class LowendProfileStage : unsigned
 	FrontendFrame,
 	EmulatedFrameWall,
 	EmulatedFrameCpu,
+	SH4Run,
 	TAParse,
 	TranslucentSort,
 	IndexGeneration,
@@ -49,6 +50,13 @@ enum class LowendDynarecCounter : unsigned
 	DynamicExits,
 	ConditionalExits,
 	InterpreterFallbacks,
+	HardFlushes,
+	SoftFlushes,
+	HardFlushRegs,
+	SoftFlushRegs,
+	GprSpills,
+	FprSpills,
+	MmuMemoryOps,
 	Count
 };
 

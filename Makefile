@@ -240,28 +240,6 @@ else ifneq (,$(findstring rpi,$(platform)))
 		CORE_DEFINES += -DLOW_END
 	endif
 
-# Rockchip RK3229 (Cortex-A7 / Mali-400 MP2 / Lakka ARMv7 hard-float)
-# Keep this target independent from the generic classic_armv7_a7 preset.
-else ifeq ($(platform), rk3229)
-	EXT    ?= so
-	TARGET := $(TARGET_NAME)_libretro.$(EXT)
-	SHARED += -shared -Wl,--version-script=link.T -Wl,--no-undefined
-	fpic = -fPIC
-	LIBS += -lrt
-	ARM_FLOAT_ABI_HARD = 1
-	FORCE_GLES = 1
-	SINGLE_PREC_FLAGS = 1
-	HAVE_LTCG = 0
-	HAVE_OPENMP = 0
-	CFLAGS += -O3 -marm -march=armv7-a -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
-	CXXFLAGS += $(CFLAGS)
-	ASFLAGS += $(CFLAGS)
-	LDFLAGS += -marm -march=armv7-a -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
-	PLATFORM_EXT := unix
-	WITH_DYNAREC = arm
-	HAVE_GENERIC_JIT = 0
-	CORE_DEFINES += -DLOW_END -DLOW_RES
-
 # Classic Platforms #####################
 # Platform affix = classic_<ISA>_<µARCH>
 #########################################
@@ -1087,9 +1065,6 @@ ifeq ($(WITH_DYNAREC), arm)
 			# ODROID-U2, -U3, -X & -X2
 			RZDCY_CFLAGS += -marm -mcpu=cortex-a9 -mfpu=neon
 		endif
-	else ifeq ($(platform), rk3229)
-		# Match the RK3229 Cortex-A7 NEON/VFPv4 target used by the main core.
-		RZDCY_CFLAGS += -marm -march=armv7-a -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
 	else
 		RZDCY_CFLAGS += -march=armv7-a -mcpu=cortex-a9 -mfpu=vfpv3-d16
 	endif

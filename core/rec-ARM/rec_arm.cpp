@@ -10,6 +10,7 @@
 #include "hw/sh4/sh4_core.h"
 #include "hw/sh4/dyna/ngen.h"
 #include "hw/sh4/sh4_mem.h"
+#include "lowend_profiler.h"
 
 #define _DEVEL 1
 #include "arm_emitter.h"
@@ -232,11 +233,13 @@ struct arm_reg_alloc: RegAlloc<eReg,eFSReg,false>
 {
 	virtual void Preload(u32 reg,eReg nreg)
 	{
+		LOWEND_DYNAREC_ADD(GprPreloads, 1);
 		verify(reg!=reg_pc_dyn);
 		LoadSh4Reg_mem(nreg,reg);
 	}
 	virtual void Writeback(u32 reg,eReg nreg)
 	{
+		LOWEND_DYNAREC_ADD(GprWritebacks, 1);
 		if (reg==reg_pc_dyn)
 			// reg_pc_dyn has been stored in r4 by the jdyn op implementation
 			// No need to write it back since it won't be used past the end of the block
@@ -247,12 +250,14 @@ struct arm_reg_alloc: RegAlloc<eReg,eFSReg,false>
 
 	virtual void Preload_FPU(u32 reg,eFSReg nreg)
 	{
+		LOWEND_DYNAREC_ADD(FprPreloads, 1);
 		const s32 shRegOffs = (u8*)GetRegPtr(reg)-sh4_dyna_rcb ;
 
 		VLDR((nreg),r8,shRegOffs/4);
 	}
 	virtual void Writeback_FPU(u32 reg,eFSReg nreg)
 	{
+		LOWEND_DYNAREC_ADD(FprWritebacks, 1);
 		const s32 shRegOffs = (u8*)GetRegPtr(reg)-sh4_dyna_rcb ;
 
 		VSTR((nreg),r8,shRegOffs/4);
@@ -1490,6 +1495,7 @@ void ngen_compile_opcode(RuntimeBlockInfo* block, shil_opcode* op, bool staging,
 
 		case shop_ifb:
 		{
+			lowend_profile_dynarec_fallback((u16)op->rs3._imm);
 			if (op->rs1._imm) 
 			{
 				MOV32(r1,op->rs2._imm);

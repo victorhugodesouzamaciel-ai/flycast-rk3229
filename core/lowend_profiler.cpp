@@ -21,6 +21,7 @@ const char *const stage_names[] = {
 	"frontend_frame",
 	"emulated_frame_wall",
 	"emulated_frame_cpu",
+	"sh4_run",
 	"ta_parse",
 	"translucent_sort",
 	"index_generation",
@@ -59,6 +60,13 @@ const char *const dynarec_counter_names[] = {
 	"dynamic_exits",
 	"conditional_exits",
 	"interpreter_fallbacks",
+	"hard_flushes",
+	"soft_flushes",
+	"hard_flush_regs",
+	"soft_flush_regs",
+	"gpr_spills",
+	"fpr_spills",
+	"mmu_memory_ops",
 };
 
 const char *const texture_counter_names[] = {

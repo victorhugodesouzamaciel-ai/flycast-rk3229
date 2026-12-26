@@ -25,6 +25,7 @@
 #include "decoder.h"
 #include "hw/sh4/modules/mmu.h"
 #include "ssa.h"
+#include "lowend_profiler.h"
 
 #define ssa_printf(...) DEBUG_LOG(DYNAREC, __VA_ARGS__)
 
@@ -57,9 +58,11 @@ public:
 		{
 			FlushAllRegs(true);
 		}
-		else if (mmu_enabled() && (op->op == shop_readm || op->op == shop_writem || op->op == shop_pref))
+		else if (op->op == shop_readm || op->op == shop_writem || op->op == shop_pref)
 		{
-			FlushAllRegs(false);
+			if (mmu_enabled())
+				FlushAllRegs(false);
+			LOWEND_DYNAREC_ADD(MmuMemoryOps, 1);
 		}
 		else if (op->op == shop_sync_sr)
 		{
@@ -326,6 +329,7 @@ private:
 		auto reg = reg_alloced.find(reg_num);
 		if (reg != reg_alloced.end())
 		{
+			LOWEND_DYNAREC_ADD(hard ? HardFlushRegs : SoftFlushRegs, 1);
 			WriteBackReg(reg->first, reg->second);
 			if (hard)
 			{
@@ -341,6 +345,7 @@ private:
 
 	void FlushAllRegs(bool hard)
 	{
+		LOWEND_DYNAREC_ADD(hard ? HardFlushes : SoftFlushes, 1);
 		if (hard)
 		{
 			while (!reg_alloced.empty())
@@ -466,6 +471,7 @@ private:
 
 	void SpillReg(bool freg, bool source)
 	{
+		LOWEND_DYNAREC_ADD(freg ? FprSpills : GprSpills, 1);
 		Sh4RegType spilled_reg = Sh4RegType::NoReg;
 		int latest_use = -1;
 
