@@ -1,0 +1,96 @@
+name: Build Flycast RK3229 (ARMv7 hard-float)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Configure ARMHF package source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo dpkg --add-architecture armhf
+          sudo python3 - <<'PY'
+          from pathlib import Path
+          for path in Path("/etc/apt/sources.list.d").glob("*.sources"):
+              original = path.read_text()
+              paragraphs = []
+              for paragraph in original.strip().split("\n\n"):
+                  if paragraph.strip() and "Types:" in paragraph and "Architectures:" not in paragraph:
+                      paragraph += "\nArchitectures: amd64"
+                  paragraphs.append(paragraph)
+              if paragraphs:
+                  path.write_text("\n\n".join(paragraphs) + "\n")
+          legacy = Path("/etc/apt/sources.list")
+          if legacy.exists():
+              lines = []
+              for line in legacy.read_text().splitlines():
+                  if line.startswith("deb ") and "[arch=" not in line:
+                      line = line.replace("deb ", "deb [arch=amd64] ", 1)
+                  lines.append(line)
+              legacy.write_text("\n".join(lines) + "\n")
+          PY
+          sudo tee /etc/apt/sources.list.d/armhf-ports.sources >/dev/null <<'EOF'
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports
+          Suites: jammy jammy-updates jammy-security
+          Components: main universe multiverse restricted
+          Architectures: armhf
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential make file binutils \
+            gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
+            binutils-arm-linux-gnueabihf libc6-dev-armhf-cross \
+            libgles2-mesa-dev:armhf
+
+      - name: Build diagnostic core
+        shell: bash
+        run: |
+          set -euxo pipefail
+          export CROSS_COMPILE=arm-linux-gnueabihf-
+          make clean
+          make platform=rk3229 ARCH=arm \
+            CC=arm-linux-gnueabihf-gcc \
+            CXX=arm-linux-gnueabihf-g++ \
+            AR=arm-linux-gnueabihf-ar \
+            LOWEND_PROFILING=1 HAVE_LTCG=0 -j2
+          mkdir -p artifacts
+          cp flycast_libretro.so artifacts/flycast_rk3229_diagnostic_libretro.so
+          file artifacts/flycast_rk3229_diagnostic_libretro.so
+          arm-linux-gnueabihf-readelf -h artifacts/flycast_rk3229_diagnostic_libretro.so
+          arm-linux-gnueabihf-readelf -A artifacts/flycast_rk3229_diagnostic_libretro.so
+          arm-linux-gnueabihf-readelf --version-info artifacts/flycast_rk3229_diagnostic_libretro.so
+
+      - name: Build release core
+        shell: bash
+        run: |
+          set -euxo pipefail
+          make clean
+          make platform=rk3229 ARCH=arm \
+            CC=arm-linux-gnueabihf-gcc \
+            CXX=arm-linux-gnueabihf-g++ \
+            AR=arm-linux-gnueabihf-ar \
+            LOWEND_PROFILING=0 HAVE_LTCG=0 -j2
+          cp flycast_libretro.so artifacts/flycast_rk3229_release_libretro.so
+          file artifacts/flycast_rk3229_release_libretro.so
+          arm-linux-gnueabihf-readelf -h artifacts/flycast_rk3229_release_libretro.so
+          arm-linux-gnueabihf-readelf -A artifacts/flycast_rk3229_release_libretro.so
+          arm-linux-gnueabihf-readelf --version-info artifacts/flycast_rk3229_release_libretro.so
+
+      - name: Upload RK3229 cores
+        uses: actions/upload-artifact@v4
+        with:
+          name: flycast-rk3229-armv7
+          path: artifacts/*.so
+          if-no-files-found: error
