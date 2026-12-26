@@ -17,7 +17,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
-            binutils-arm-linux-gnueabihf bc pkg-config libasound2-dev
+            binutils-arm-linux-gnueabihf pkg-config libasound2-dev \
+            libgles2-mesa-dev
       - name: Build profiling core
         env:
           JOBS: 4
