@@ -8,6 +8,14 @@ export PATH
 command -v "${CROSS_COMPILE}gcc" >/dev/null || { echo "Missing ${CROSS_COMPILE}gcc" >&2; exit 2; }
 command -v "${CROSS_COMPILE}g++" >/dev/null || { echo "Missing ${CROSS_COMPILE}g++" >&2; exit 2; }
 
+# miniupnpcstrings.h is intentionally ignored by Git and must be generated
+# from the tracked template before the top-level Makefile compiles miniupnpc.
+make -C core/deps/miniupnpc miniupnpcstrings.h
+test -s core/deps/miniupnpc/miniupnpcstrings.h || {
+  echo "Failed to generate core/deps/miniupnpc/miniupnpcstrings.h" >&2
+  exit 3
+}
+
 make clean
 make platform=classic_armv7_a7 \
   ARCH=arm \
