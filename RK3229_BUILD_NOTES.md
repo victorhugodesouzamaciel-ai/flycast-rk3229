@@ -44,3 +44,19 @@ cross-compiler. A real cross-build and Lakka runtime test are still required.
 ## Correção do primeiro build (miniupnpc)
 
 O primeiro GitHub Actions build parou porque `make clean` remove `core/deps/miniupnpc/miniupnpcstrings.h`, e o build principal não regenerou esse cabeçalho antes de compilar `miniwget.c`. O workflow agora executa `make -C core/deps/miniupnpc miniupnpcstrings.h` imediatamente após cada limpeza (diagnóstico e release), usando a regra oficial do Makefile da dependência.
+
+
+## Correção de dependência OpenMP (Lakka RK322X)
+
+A auditoria dos binários produzidos encontrou uma dependência dinâmica de
+`libgomp.so.1`, ausente na instalação Lakka RK322X testada. O alvo dedicado
+`rk3229` agora desativa OpenMP (`HAVE_OPENMP=0`), e os dois comandos do
+workflow também passam explicitamente `HAVE_OPENMP=0` para evitar que uma
+configuração de linha de comando ou padrão global reative `-fopenmp`. Com a
+opção desativada, o Makefile define `TARGET_NO_OPENMP` e não adiciona
+`-fopenmp` às etapas de compilação/link.
+
+Esta alteração remove a causa esperada da dependência de `libgomp.so.1`; isso
+só será confirmado após o novo GitHub Actions build e a inspeção de
+`DT_NEEDED` dos dois `.so`. O desempenho do caminho sem OpenMP ainda precisa
+ser medido no hardware.

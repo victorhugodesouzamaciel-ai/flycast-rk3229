@@ -65,7 +65,7 @@ jobs:
             CC=arm-linux-gnueabihf-gcc \
             CXX=arm-linux-gnueabihf-g++ \
             AR=arm-linux-gnueabihf-ar \
-            LOWEND_PROFILING=1 HAVE_LTCG=0 -j2
+            LOWEND_PROFILING=1 HAVE_LTCG=0 HAVE_OPENMP=0 -j2
           mkdir -p artifacts
           cp flycast_libretro.so artifacts/flycast_rk3229_diagnostic_libretro.so
           file artifacts/flycast_rk3229_diagnostic_libretro.so
@@ -83,7 +83,7 @@ jobs:
             CC=arm-linux-gnueabihf-gcc \
             CXX=arm-linux-gnueabihf-g++ \
             AR=arm-linux-gnueabihf-ar \
-            LOWEND_PROFILING=0 HAVE_LTCG=0 -j2
+            LOWEND_PROFILING=0 HAVE_LTCG=0 HAVE_OPENMP=0 -j2
           cp flycast_libretro.so artifacts/flycast_rk3229_release_libretro.so
           file artifacts/flycast_rk3229_release_libretro.so
           arm-linux-gnueabihf-readelf -h artifacts/flycast_rk3229_release_libretro.so
