@@ -1,3 +1,4 @@
+```yaml
 name: Build RK3229 SH4 profile core
 
 on:
@@ -15,9 +16,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Enable ARM architecture
+        run: |
+          sudo dpkg --add-architecture armhf
+          sudo apt-get update
+
       - name: Install ARM hard-float toolchain and dependencies
         run: |
-          sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential \
             gcc-arm-linux-gnueabihf \
@@ -26,34 +31,63 @@ jobs:
             bc \
             pkg-config \
             libasound2-dev \
-            libgles2-mesa-dev \
-            libgles-dev
+            libgles2-mesa-dev:armhf \
+            libgles-dev:armhf
+
+      - name: Verify ARM toolchain
+        run: |
+          arm-linux-gnueabihf-gcc --version
+          arm-linux-gnueabihf-g++ --version
+          arm-linux-gnueabihf-readelf --version
+
+      - name: Verify ARM GLES2 library
+        run: |
+          find /usr/lib/arm-linux-gnueabihf -name 'libGLESv2.so*'
+          test -e /usr/lib/arm-linux-gnueabihf/libGLESv2.so
+          echo "ARM GLESv2 library found."
 
       - name: Verify GLES2 headers
         run: |
           test -f /usr/include/GLES2/gl2.h
           echo "GLES2 headers found."
 
+      - name: Verify SH4 profiler source
+        run: |
+          test -f core/lowend_profiler.h
+          test -f core/lowend_profiler.cpp || \
+            test -f core/lowend_profiler.cc || \
+            test -f core/lowend_profiler.c
+          grep -R -n \
+            'LOWEND_DYNAREC_ADD' \
+            core/hw/sh4/dyna/ssa_regalloc.h
+
       - name: Build profiling core
         env:
           JOBS: 4
+          CROSS_COMPILE: arm-linux-gnueabihf-
         run: |
           bash tools/build-rk3229-sh4-profile.sh
 
-      - name: Verify target ABI
+      - name: Verify target ELF
         run: |
-          arm-linux-gnueabihf-readelf -h flycast_libretro.so | tee elf-header.txt
-          arm-linux-gnueabihf-readelf -A flycast_libretro.so | tee elf-attributes.txt
+          arm-linux-gnueabihf-readelf -h flycast_libretro.so \
+            | tee elf-header.txt
+
+          arm-linux-gnueabihf-readelf -A flycast_libretro.so \
+            | tee elf-attributes.txt
+
           grep -q 'ELF32' elf-header.txt
           grep -qi 'hard-float ABI' elf-header.txt
           grep -q 'Tag_ABI_VFP_args: VFP registers' elf-attributes.txt
+
+          file flycast_libretro.so
 
       - name: Upload profiling core and reports
         uses: actions/upload-artifact@v4
         with:
           name: flycast-rk3229-sh4-profile
+          if-no-files-found: error
           path: |
             flycast_libretro.so
             elf-header.txt
             elf-attributes.txt
-
