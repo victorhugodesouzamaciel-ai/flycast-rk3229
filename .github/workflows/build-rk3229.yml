@@ -60,6 +60,7 @@ jobs:
           set -euxo pipefail
           export CROSS_COMPILE=arm-linux-gnueabihf-
           make clean
+          make -C core/deps/miniupnpc miniupnpcstrings.h
           make platform=rk3229 ARCH=arm \
             CC=arm-linux-gnueabihf-gcc \
             CXX=arm-linux-gnueabihf-g++ \
@@ -77,6 +78,7 @@ jobs:
         run: |
           set -euxo pipefail
           make clean
+          make -C core/deps/miniupnpc miniupnpcstrings.h
           make platform=rk3229 ARCH=arm \
             CC=arm-linux-gnueabihf-gcc \
             CXX=arm-linux-gnueabihf-g++ \

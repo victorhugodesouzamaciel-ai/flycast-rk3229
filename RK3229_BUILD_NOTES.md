@@ -39,3 +39,8 @@ A Makefile dry-run verified that the RK3229 target emits Cortex-A7 ARMv7-A,
 NEON/VFPv4 and hard-float flags, selects the ARM SH4 dynarec, includes the
 low-end profiler when requested, and compiles `ngen_arm.S` through the ARM GCC
 cross-compiler. A real cross-build and Lakka runtime test are still required.
+
+
+## Correção do primeiro build (miniupnpc)
+
+O primeiro GitHub Actions build parou porque `make clean` remove `core/deps/miniupnpc/miniupnpcstrings.h`, e o build principal não regenerou esse cabeçalho antes de compilar `miniwget.c`. O workflow agora executa `make -C core/deps/miniupnpc miniupnpcstrings.h` imediatamente após cada limpeza (diagnóstico e release), usando a regra oficial do Makefile da dependência.
